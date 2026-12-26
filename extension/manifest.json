@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "Onesave",
+  "description": "動画・音声・GIFを保存。右クリックで切り抜き、クロップ、形式や画質の設定ができます。",
+  "version": "6.0.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArXywiq4auo7WWzq+PRJUkYuWm24+7j9/Ovk09UspvF5JuHes+Tmyk8zaRTI+MoF+SN+RYI8fR7xitOU7eADl9c1+pTWTnmLID7DXOeB8uH4zVMYy52vi7qNC+hJ16q04FhZhHylNaQU/SRaKaYB39OOrFoNoy3VFnMXpICgZ/IH7+2hR1GlyF2VjoC/17tb9kBOyYdiFKDS/xP7fQlwg/URFhFgq6SMr28K5DV7rKkwswLq3a8qZnx3e0WSdz4E7Z6QfbIDapXYPJ1whyi9EmzPDv+KQRQxgkgdW/qTO9XFAXpbjOh5oDIC7EMotoT8NzgfoqCFJ/skFQgi4ct/HtwIDAQAB",
+  "permissions": [
+    "nativeMessaging",
+    "storage"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://*.x.com/*",
+        "https://*.twitter.com/*",
+        "https://*.instagram.com/*",
+        "https://*.reddit.com/*",
+        "https://*.threads.net/*",
+        "https://*.threads.com/*",
+        "https://*.tiktok.com/*"
+      ],
+      "js": [
+        "page.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "48": "icon.png"
+  },
+  "action": {
+    "default_icon": "icon.png",
+    "default_title": "Onesave",
+    "default_popup": "panel.html"
+  }
+}

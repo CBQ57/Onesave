@@ -1,0 +1,11 @@
+/dist/
+/tools/
+*.exe
+*.bak
+*.tmp
+*.pre*
+destination.txt
+browser.check
+jp.videosave.bridge.json
+.DS_Store
+Thumbs.db

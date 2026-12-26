@@ -1,2 +1,51 @@
 # Onesave
-動画・音声・GIFの保存、切り抜き、クロップに対応したChrome拡張機能とWindows用の連携ツール。
+
+動画を見ながら、残したい区間を選んで保存できる Chrome 拡張機能です。動画・音声・GIF の変換には、同じ PC の Windows 用連携ツールを使います。
+
+**6.0.0** で VideoSave から Onesave に名称を変更しました。旧版の拡張機能 ID と保存先設定を引き継ぎます。
+
+## 使い方
+
+| 操作 | 動作 |
+| --- | --- |
+| 動画の保存ボタンを左クリック | 現在の設定で保存。処理中にもう一度押すと停止 |
+| 保存ボタンを右クリック | 形式、画質、フレームレート、保存先を指定 |
+| 切り抜き | タイムラインの両端で区間を設定。終了位置を変えると末尾の最大 2 秒を再生 |
+| Alt ＋ ホイール | タイムラインを拡大・縮小 |
+| クロップ | 比率を選び、枠をドラッグして構図を調整 |
+| ツールバーのアイコン | 動画の HTTPS URL を入力。YouTube のプレイリストにも対応 |
+
+YouTube（Shorts を含む）、X、Instagram、TikTok、Reddit、Threads に保存ボタンを表示します。ほかのサイトでは URL 入力から yt-dlp 対応ページを指定できます。サイトの仕様や公開状態によって取得できない動画があります。
+
+- 動画　MP4、MKV、WebM、MOV
+- 音声　MP3、M4A、WAV、FLAC、Opus
+- アニメーション　GIF
+
+## インストール
+
+Windows x64 と Chrome または Brave が必要です。ブラウザからの保存時に単体アプリを開く必要はありません。
+
+1. [Releases](https://github.com/CBQ57/Onesave/releases) のセットアップを入手するか、下記の手順でビルドします。
+2. 初めて使う場合は [yt-dlp](https://github.com/yt-dlp/yt-dlp/releases)、[FFmpeg と FFprobe](https://ffmpeg.org/download.html)、[Deno](https://github.com/denoland/deno/releases) の Windows x64 版を用意します。アーカイブを展開し、`yt-dlp.exe`、`ffmpeg.exe`、`ffprobe.exe`、`deno.exe` を同じフォルダーに置いてください。外部ツールは同梱していません。
+3. `Onesave_6.0.0_Setup.exe` を実行し、求められたら手順 2 のフォルダーを選択します。連携ツールが現在の Windows ユーザーに登録されます。
+4. `chrome://extensions/` または `brave://extensions/` を開き、デベロッパーモードをオンにします。「パッケージ化されていない拡張機能を読み込む」で、完了画面に表示されたフォルダーを選びます。新規導入時は `%LOCALAPPDATA%\Programs\Onesave\extension` です。
+5. 動画のページを再読み込みしてください。
+
+### VideoSave 5.8 からの更新
+
+保存中の処理を終え、単体アプリを閉じてからセットアップを実行してください。既存のツールがそろっていれば、再取得は不要です。旧版のフォルダー名と内部接続名 `jp.videosave.bridge` は互換性のため維持しています。拡張機能の一覧で旧版の再読み込みボタンを押し、動画ページを更新してください。旧版の削除や再登録は不要です。
+
+## ソースからビルド
+
+Windows x64 の .NET Framework 4.x の C# コンパイラーを使います。リポジトリを展開し、ルートで `build.cmd` を実行すると、`dist` 内にセットアップ、`Bridge.exe`、単体アプリ `Onesave.exe` が生成されます。インストール後に Python 3 がある場合は、以下で拡張機能 ID とホストの応答をローカルで検査できます。
+
+```bat
+py tests\probe.py "%LOCALAPPDATA%\Programs\Onesave"
+```
+
+## 権限とデータ
+
+- `storage` は保存設定と編集状態、`nativeMessaging` は Windows の連携ツールとの通信に使います。
+- 対応サイトではページ内の動画と投稿リンクを検出します。保存時は指定した URL と設定を連携ツールに渡し、配信元にアクセスします。
+- 保存する権利のあるコンテンツで利用してください。各外部ツールのライセンスはそれぞれの配布元を参照してください。
+- UI に使用した Astryx のライセンス表記は `extension/panel.html` と `extension/page.js` に含まれます。
