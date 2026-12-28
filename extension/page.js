@@ -988,13 +988,17 @@ const igSearch=/^\/(?:explore|search)(?:\/|$)/;
 const igPanel='[role="search"],[role="listbox"],[aria-label="検索結果"],[aria-label="Search results"]';
 const igLayer='[role="dialog"],[aria-modal="true"],dialog[open]';
 let mouse=null;
-if(ig||yt){
+const hoverFeed=rd||tt||/(^|\.)(x|twitter)\.com$/.test(domain);
+function overVideo(r){
+ return mouse&&mouse.x>=r.left&&mouse.x<r.right&&mouse.y>=r.top&&mouse.y<r.bottom;
+}
+if(ig||yt||hoverFeed){
  const move=e=>{
   if(yt&&!location.pathname.startsWith('/shorts/'))return;
   if(e.pointerType==='touch')return;
-  const changed=!mouse||e.target!==mouse.target;
+
   mouse={x:e.clientX,y:e.clientY,target:e.target};
-  if(yt||changed||igSearch.test(location.pathname)||e.target.closest?.(igPanel))schedule();
+  schedule();
  };
  const leave=()=>{mouse=null;schedule()};
  document.addEventListener('pointermove',move,{capture:true,passive:true});
@@ -1061,6 +1065,17 @@ function igOwns(el,hit,r){
  return false;
 }
 function igSpot(el,r){
+ // Include overlay buttons that have opacity zero until Instagram finishes fading in.
+ const scope=el.closest('article,a[href],'+igLayer)||el.parentElement?.parentElement||el.parentElement;
+ const options=scope.querySelectorAll('button,[role="button"],svg[aria-label],[aria-haspopup="menu"]');
+ for(const option of options){
+   const b=option.getBoundingClientRect(),cx=b.left+b.width/2,cy=b.top+b.height/2;
+   if(!b.width||b.width>72||b.height>72||cx<r.right-62||cx>=r.right||cy<r.top||cy>r.top+64)continue;
+   const x=cx-Math.max(48,b.width/2+26),y=Math.max(r.top+20,cy);
+   if(x-18>=r.left+4&&y+18<=r.bottom&&[-17,0,17].every(dx=>igOwns(el,igHit(x+dx,y),r)))
+     return {right:x+30,top:y-30};
+ }
+
  let top=r.top;
  for(let i=0;i<4&&top+52<=r.bottom;i++){
   const hit=igHit(r.right-30,top+13);
@@ -1106,10 +1121,9 @@ function instagram(place){
  const seen=new Set();let best,score=-1;
  for(const [node,media] of list){
   const r=igClip(media);
-  if(!r)continue;
+  if(!r||!overVideo(r)||!igOwns(node,pointer,r))continue;
   const hover=searching||node.closest(igPanel);
   if(hover){
-    if(!mouse||mouse.x<r.left||mouse.x>=r.right||mouse.y<r.top||mouse.y>=r.bottom||!igOwns(node,pointer,r))continue;
     if(target&&node!==target&&!target.contains(node))continue;
   }
   const spot=igSpot(media,r);
@@ -1124,6 +1138,33 @@ function instagram(place){
 }
 
 
+// Keep the same host during a reversal so the CSS transition resumes from its current opacity.
+const fading=new Map();
+function reveal(h){
+ const pending=fading.get(h);
+ if(pending){clearTimeout(pending);fading.delete(h)}
+ if(h.style.transitionProperty!=='opacity'){
+   h.style.opacity='0';
+   h.style.transition='opacity 120ms ease-in-out';
+   void h.offsetWidth;
+ }
+ h.style.pointerEvents='auto';
+ h.style.opacity='1';
+}
+function retire(n,h){
+ const detach=()=>{
+   fading.delete(h);
+   h.remove();controls.delete(n);
+   if(h.dataset.vsControl!=='watch')parked.set(n,h);
+ };
+ if(h.dataset.vsControl==='watch'||threads||!n.isConnected||h.style.visibility==='hidden'){
+   clearTimeout(fading.get(h));detach();return;
+ }
+ if(fading.has(h))return;
+ h.style.pointerEvents='none';
+ h.style.opacity='0';
+ fading.set(h,setTimeout(detach,150));
+}
 function scan(){
  const keep=new Set(),short=yt&&location.pathname.startsWith('/shorts/');
  function place(node,inline,rect){
@@ -1134,7 +1175,9 @@ function scan(){
     h=parked.get(node);
     if(!h||inline)h=make(node,inline,short);else document.documentElement.append(h);
     controls.set(node,h);
+    if(!inline&&!threads)h.style.transition='none';
    }
+   if(!inline&&!threads&&h.style.opacity!=='1')reveal(h);
    if(!inline){h.style.visibility='visible';h.style.left=(short?rect.x:rect.right-48)+'px';h.style.top=(short?rect.y:rect.top+12)+'px'}
  }
  if(ig){instagram(place)}else if(yt&&!short){
@@ -1153,6 +1196,7 @@ function scan(){
    for(const [node,media] of entries){
      let r=media.getBoundingClientRect();
      if(rd&&(r.width<80||r.height<60))r=node.getBoundingClientRect();
+     if(hoverFeed&&!overVideo(r))continue;
      const spot=short?shortsSpot(media,r):{x:r.right-48,y:r.top+12};
      if(!spot||!onVideo(node,media,r,modal,spot.x,spot.y,short))continue;
      if(single){
@@ -1166,7 +1210,7 @@ function scan(){
    }
    if(active)place(active[0],false,active[1]);
  }
- for(const [n,h] of controls)if(!keep.has(n)){h.remove();controls.delete(n);if(h.dataset.vsControl!=='watch')parked.set(n,h)}
+ for(const [n,h] of controls)if(!keep.has(n))retire(n,h);
 }
 
 let raf=0;
