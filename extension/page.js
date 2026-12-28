@@ -937,8 +937,9 @@ function frontDialog(){
    return r.width>100&&r.height>100&&r.bottom>0&&r.top<innerHeight&&d.checkVisibility({opacityProperty:true,visibilityProperty:true});
  });
 }
-function onVideo(node,media,r,modal){
- const x=r.right-48,y=r.top+12;
+function onVideo(node,media,r,modal,topOffset){
+ const x=r.right-48,y=r.top+topOffset;
+ if(y+36>r.bottom)return false;
  if(r.width<96||r.height<60||x<0||y<0||x+36>innerWidth||y+36>innerHeight)return false;
  const parent=media.getRootNode().host||media;
  if(modal&&!modal.contains(parent)&&!modal.contains(node))return false;
@@ -947,6 +948,7 @@ function onVideo(node,media,r,modal){
  for(const [dx,dy] of [[2,2],[34,2],[18,18],[2,34],[34,34]]){
    const hit=document.elementsFromPoint(x+dx,y+dy).find(el=>!el.hasAttribute('data-vs-control')&&!el.hasAttribute('data-vs-menu'));
    if(!hit)return false;
+   if(topOffset>12&&hit.closest('button,[role="button"],yt-icon-button,ytd-menu-renderer'))return false;
    if(parent===hit||parent.contains(hit))continue;
    if(hit.closest('header,nav,[role="banner"],[role="search"],[role="navigation"],[role="searchbox"]'))return false;
    let valid=false;
@@ -1131,11 +1133,13 @@ function scan(){
    for(const [node,media] of entries){
      let r=media.getBoundingClientRect();
      if(rd&&(r.width<80||r.height<60))r=node.getBoundingClientRect();
-     if(!onVideo(node,media,r,modal))continue;
+     // Reserve the Shorts top toolbar even when it fades out.
+     const offset=(short?[76,124,172]:[12]).find(d=>onVideo(node,media,r,modal,d));
+     if(!offset)continue;
      if(single){
        const visible=Math.min(innerHeight,r.bottom)-Math.max(0,r.top);
        const score=visible*r.width*(node.closest('ytd-reel-video-renderer[is-active]')||node.paused===false?3:1);
-       if(score>best){best=score;active=[node,r]}continue;
+       if(score>best){best=score;active=[node,{right:r.right,top:r.top+offset-12}]}continue;
      }
      const key=Math.round(r.right)+':'+Math.round(r.top);
      if(seen.has(key))continue;
