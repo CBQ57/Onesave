@@ -1067,7 +1067,7 @@ function igOwns(el,hit,r){
 function igSpot(el,r,feed){
  // The feed can paint its overflow menu outside the video link, or only on hover.
  // Reserve its slot even when the menu has no accessible button or is not mounted yet.
- const limit=r.right-(feed?82:30);
+ const limit=r.right-(feed?72:30);
  if(limit<r.left+22)return;
  // Include overlay buttons that have opacity zero until Instagram finishes fading in.
  const scope=el.closest('article')||el.closest('a[href],'+igLayer)||el.parentElement?.parentElement||el.parentElement;
