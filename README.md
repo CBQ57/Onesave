@@ -2,6 +2,10 @@
 
 動画を見ながら、残したい区間を選んで保存できる Chrome 拡張機能です。動画・音声・GIF の変換には、同じ PC の Windows 用連携ツールを使います。
 
+[![OneSave の紹介動画。保存、トリミング、クロップの操作を36秒で紹介します。](media/OneSave.webp)](https://github.com/CBQ57/Onesave/blob/main/media/OneSave.mp4)
+
+[▶ 音声付きで見る（36秒）](https://github.com/CBQ57/Onesave/blob/main/media/OneSave.mp4) · [MP4をダウンロード](https://github.com/CBQ57/Onesave/raw/main/media/OneSave.mp4)
+
 **6.0.0** で VideoSave から Onesave に名称を変更しました。旧版の拡張機能 ID と保存先設定を引き継ぎます。
 
 ## 使い方
