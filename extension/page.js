@@ -937,8 +937,27 @@ function frontDialog(){
    return r.width>100&&r.height>100&&r.bottom>0&&r.top<innerHeight&&d.checkVisibility({opacityProperty:true,visibilityProperty:true});
  });
 }
-function onVideo(node,media,r,modal,topOffset){
- const x=r.right-48,y=r.top+topOffset;
+function shortsSpot(media,r){
+ if(!mouse||mouse.x<r.left||mouse.x>=r.right||mouse.y<r.top||mouse.y>=r.bottom)return;
+ const reel=media.closest('ytd-reel-video-renderer')||media.closest('#shorts-player')||media.parentElement;
+ const buttons=[];
+ for(const el of reel.querySelectorAll('button,[role="button"],yt-icon-button')){
+   const b=el.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2;
+   if(b.width>=20&&b.width<=72&&b.height>=20&&b.height<=72&&x>r.right-125&&x<r.right&&y>r.top&&y<r.top+70)
+     buttons.push({x,y});
+ }
+ buttons.sort((a,b)=>b.x-a.x);
+ const menu=buttons[0],star=buttons.find(b=>menu.x-b.x>=36&&Math.abs(menu.y-b.y)<16);
+ // Keep two slots free even while YouTube is fading its controls in.
+ const step=star?Math.min(60,Math.max(44,menu.x-star.x)):48;
+ const y=(menu?.y??r.top+40)-18;
+ let x=(star?.x??(menu?.x??r.right-40)-step)-step-18;
+ for(;x>=r.left+6;x-=step){
+   if(buttons.some(b=>Math.abs(x+18-b.x)<41))continue;
+   return {x,y};
+ }
+}
+function onVideo(node,media,r,modal,x,y,short){
  if(y+36>r.bottom)return false;
  if(r.width<96||r.height<60||x<0||y<0||x+36>innerWidth||y+36>innerHeight)return false;
  const parent=media.getRootNode().host||media;
@@ -948,7 +967,7 @@ function onVideo(node,media,r,modal,topOffset){
  for(const [dx,dy] of [[2,2],[34,2],[18,18],[2,34],[34,34]]){
    const hit=document.elementsFromPoint(x+dx,y+dy).find(el=>!el.hasAttribute('data-vs-control')&&!el.hasAttribute('data-vs-menu'));
    if(!hit)return false;
-   if(topOffset>12&&hit.closest('button,[role="button"],yt-icon-button,ytd-menu-renderer'))return false;
+   if(short&&hit.closest('button,[role="button"],yt-icon-button,ytd-menu-renderer'))return false;
    if(parent===hit||parent.contains(hit))continue;
    if(hit.closest('header,nav,[role="banner"],[role="search"],[role="navigation"],[role="searchbox"]'))return false;
    let valid=false;
@@ -969,12 +988,13 @@ const igSearch=/^\/(?:explore|search)(?:\/|$)/;
 const igPanel='[role="search"],[role="listbox"],[aria-label="検索結果"],[aria-label="Search results"]';
 const igLayer='[role="dialog"],[aria-modal="true"],dialog[open]';
 let mouse=null;
-if(ig){
+if(ig||yt){
  const move=e=>{
+  if(yt&&!location.pathname.startsWith('/shorts/'))return;
   if(e.pointerType==='touch')return;
   const changed=!mouse||e.target!==mouse.target;
   mouse={x:e.clientX,y:e.clientY,target:e.target};
-  if(changed||igSearch.test(location.pathname)||e.target.closest?.(igPanel))schedule();
+  if(yt||changed||igSearch.test(location.pathname)||e.target.closest?.(igPanel))schedule();
  };
  const leave=()=>{mouse=null;schedule()};
  document.addEventListener('pointermove',move,{capture:true,passive:true});
@@ -1115,7 +1135,7 @@ function scan(){
     if(!h||inline)h=make(node,inline,short);else document.documentElement.append(h);
     controls.set(node,h);
    }
-   if(!inline){h.style.visibility='visible';h.style.left=(rect.right-48)+'px';h.style.top=(rect.top+12)+'px'}
+   if(!inline){h.style.visibility='visible';h.style.left=(short?rect.x:rect.right-48)+'px';h.style.top=(short?rect.y:rect.top+12)+'px'}
  }
  if(ig){instagram(place)}else if(yt&&!short){
    if(location.pathname==='/watch'||location.pathname==='/playlist'){
@@ -1133,13 +1153,12 @@ function scan(){
    for(const [node,media] of entries){
      let r=media.getBoundingClientRect();
      if(rd&&(r.width<80||r.height<60))r=node.getBoundingClientRect();
-     // Reserve the Shorts top toolbar even when it fades out.
-     const offset=(short?[76,124,172]:[12]).find(d=>onVideo(node,media,r,modal,d));
-     if(!offset)continue;
+     const spot=short?shortsSpot(media,r):{x:r.right-48,y:r.top+12};
+     if(!spot||!onVideo(node,media,r,modal,spot.x,spot.y,short))continue;
      if(single){
        const visible=Math.min(innerHeight,r.bottom)-Math.max(0,r.top);
        const score=visible*r.width*(node.closest('ytd-reel-video-renderer[is-active]')||node.paused===false?3:1);
-       if(score>best){best=score;active=[node,{right:r.right,top:r.top+offset-12}]}continue;
+       if(score>best){best=score;active=[node,spot]}continue;
      }
      const key=Math.round(r.right)+':'+Math.round(r.top);
      if(seen.has(key))continue;
