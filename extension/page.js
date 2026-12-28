@@ -1064,28 +1064,33 @@ function igOwns(el,hit,r){
  }
  return false;
 }
-function igSpot(el,r){
+function igSpot(el,r,feed){
+ // The feed can paint its overflow menu outside the video link, or only on hover.
+ // Reserve its slot even when the menu has no accessible button or is not mounted yet.
+ const limit=r.right-(feed?82:30);
+ if(limit<r.left+22)return;
  // Include overlay buttons that have opacity zero until Instagram finishes fading in.
- const scope=el.closest('article,a[href],'+igLayer)||el.parentElement?.parentElement||el.parentElement;
+ const scope=el.closest('article')||el.closest('a[href],'+igLayer)||el.parentElement?.parentElement||el.parentElement;
  const options=scope.querySelectorAll('button,[role="button"],svg[aria-label],[aria-haspopup="menu"]');
  for(const option of options){
    const b=option.getBoundingClientRect(),cx=b.left+b.width/2,cy=b.top+b.height/2;
    if(!b.width||b.width>72||b.height>72||cx<r.right-62||cx>=r.right||cy<r.top||cy>r.top+64)continue;
-   const x=cx-Math.max(48,b.width/2+26),y=Math.max(r.top+20,cy);
+   const x=Math.min(limit,cx-Math.max(48,b.width/2+26)),y=Math.max(r.top+20,cy);
    if(x-18>=r.left+4&&y+18<=r.bottom&&[-17,0,17].every(dx=>igOwns(el,igHit(x+dx,y),r)))
      return {right:x+30,top:y-30};
  }
 
+ const right=limit+30;
  let top=r.top;
  for(let i=0;i<4&&top+52<=r.bottom;i++){
-  const hit=igHit(r.right-30,top+13);
+  const hit=igHit(limit,top+13);
   if(!igOwns(el,hit,r)){
    const cover=hit?.closest('header,nav,[role="banner"],[role="navigation"]')||hit;
    const end=cover?.getBoundingClientRect().bottom;
    if(end>top&&end<r.bottom-52){top=end;continue}
    return;
   }
-  if([[-47,14],[-13,14],[-30,30],[-14,46],[-46,46]].every(([x,y])=>igOwns(el,igHit(r.right+x,top+y),r)))return {top,right:r.right};
+  if([[-47,14],[-13,14],[-30,30],[-14,46],[-46,46]].every(([x,y])=>igOwns(el,igHit(right+x,top+y),r)))return {top,right};
   top+=40;
  }
 }
@@ -1126,7 +1131,7 @@ function instagram(place){
   if(hover){
     if(target&&node!==target&&!target.contains(node))continue;
   }
-  const spot=igSpot(media,r);
+  const spot=igSpot(media,r,!reel&&!hover);
   if(!spot)continue;
   const key=Math.round(spot.right)+':'+Math.round(spot.top);
   if(reel||modal||hover){
