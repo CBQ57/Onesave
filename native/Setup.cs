@@ -103,19 +103,23 @@ public static class Setup {
             string legacy=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),@"Downloads\VideoSave_Brave_v2\extension");
             string tools=Path.Combine(root,"tools");
             var missing=Tools.Where(n=>!File.Exists(Path.Combine(tools,n))).ToList();
-            if(missing.Count>0){
-                using(var picker=new FolderBrowserDialog()){
-                    picker.Description="次のツールが入ったフォルダーを選択してください。\n"+String.Join(", ",missing);
-                    picker.ShowNewFolderButton=false;
-                    picker.SelectedPath=Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-                    if(picker.ShowDialog()!=DialogResult.OK)return 1;
-                    tools=picker.SelectedPath;
+            string packages=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"packages");
+            string msg="拡張機能と保存ツールをインストールし、Chrome と Brave に登録します。\n\n"+root;
+            if(missing.Count>0)msg+="\n\n次のツールを追加します。\n"+String.Join("、",missing)
+                +"\n同梱されていない場合は GitHub の配布元から取得します（最大約188 MB）。";
+            if(MessageBox.Show(msg,Title,MessageBoxButtons.OKCancel)!=DialogResult.OK)return 1;
+            if(missing.Count==0) Install(root,legacy,tools,true);
+            else{
+                string temp=Path.Combine(Path.GetTempPath(),"OneSave-"+Guid.NewGuid().ToString("N"));
+                try{
+                    ToolPack.Run(tools,packages,temp);
+                    Install(root,legacy,temp,true);
+                }catch(OperationCanceledException){return 1;}
+                finally{
+                    try{if(Directory.Exists(temp))Directory.Delete(temp,true);}
+                    catch(IOException){}catch(UnauthorizedAccessException){}
                 }
             }
-            string msg="拡張機能と保存ツールをインストールし、Chrome と Brave に登録します。\n\n"+root;
-            if(missing.Count>0)msg+="\n\nツールのコピー元\n"+tools;
-            if(MessageBox.Show(msg,Title,MessageBoxButtons.OKCancel)!=DialogResult.OK)return 1;
-            Install(root,legacy,tools,true);
             MessageBox.Show("インストール完了\n\nchrome://extensions/ または brave://extensions/ を開きます。\n更新の場合は拡張機能の再読み込みボタンを押し、動画のページを再読み込みします。\n\n初回はデベロッパーモードをオンにし、「パッケージ化されていない拡張機能を読み込む」で以下を選びます。\n\n"+Path.Combine(root,"extension"),Title);
             return 0;
         }catch(Exception e){MessageBox.Show(e.Message,Title,MessageBoxButtons.OK,MessageBoxIcon.Error);return 1;}

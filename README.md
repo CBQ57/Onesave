@@ -32,8 +32,8 @@ YouTube（Shorts を含む）、X、Instagram、TikTok、Reddit、Threads に保
 Windows x64 と Chrome または Brave が必要です。ブラウザからの保存時に単体アプリを開く必要はありません。
 
 1. [OneSave ウェブサイト](https://onesave.pages.dev/#setup) のセットアップを入手するか、下記の手順でビルドします。
-2. 初めて使う場合は [yt-dlp](https://github.com/yt-dlp/yt-dlp/releases)、[FFmpeg と FFprobe](https://ffmpeg.org/download.html)、[Deno](https://github.com/denoland/deno/releases) の Windows x64 版を用意します。アーカイブを展開し、`yt-dlp.exe`、`ffmpeg.exe`、`ffprobe.exe`、`deno.exe` を同じフォルダーに置いてください。外部ツールは同梱していません。
-3. `Onesave_6.0.0_Setup.exe` を実行し、求められたら手順 2 のフォルダーを選択します。連携ツールが現在の Windows ユーザーに登録されます。
+2. オフラインで導入する場合だけ、セットアップと同じ場所に「packages」フォルダーを作成し、[Tools.cs](native/Tools.cs) に記載された配布ファイルを元の名前のまま置いてください。同梱版の場合は ZIP 全体を展開します。
+3. Onesave_6.0.0_Setup.exe を実行し、内容を確認して「OK」を押します。初回は [yt-dlp](https://github.com/yt-dlp/yt-dlp/releases)、[FFmpeg と FFprobe](https://github.com/GyanD/codexffmpeg/releases)、[Deno](https://github.com/denoland/deno/releases) のうち不足分を自動で取得します（最大約188 MB）。配布ファイルは SHA-256 で検証し、既存のツールは上書きしません。
 4. `chrome://extensions/` または `brave://extensions/` を開き、デベロッパーモードをオンにします。「パッケージ化されていない拡張機能を読み込む」で、完了画面に表示されたフォルダーを選びます。新規導入時は `%LOCALAPPDATA%\Programs\Onesave\extension` です。
 5. 動画のページを再読み込みしてください。
 
