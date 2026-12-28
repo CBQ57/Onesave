@@ -1,6 +1,8 @@
-# Onesave
+# OneSave
 
 動画を見ながら、残したい区間を選んで保存できる Chrome 拡張機能です。動画・音声・GIF の変換には、同じ PC の Windows 用連携ツールを使います。
+
+[OneSave ウェブサイト](https://onesave.pages.dev/) · [Windows 版とインストール手順](https://onesave.pages.dev/#setup)
 
 [![OneSave の紹介動画。保存、トリミング、クロップの操作を36秒で紹介します。](media/OneSave.webp)](https://github.com/CBQ57/Onesave/blob/main/media/OneSave.mp4)
 
@@ -29,7 +31,7 @@ YouTube（Shorts を含む）、X、Instagram、TikTok、Reddit、Threads に保
 
 Windows x64 と Chrome または Brave が必要です。ブラウザからの保存時に単体アプリを開く必要はありません。
 
-1. [Releases](https://github.com/CBQ57/Onesave/releases) のセットアップを入手するか、下記の手順でビルドします。
+1. [OneSave ウェブサイト](https://onesave.pages.dev/#setup) のセットアップを入手するか、下記の手順でビルドします。
 2. 初めて使う場合は [yt-dlp](https://github.com/yt-dlp/yt-dlp/releases)、[FFmpeg と FFprobe](https://ffmpeg.org/download.html)、[Deno](https://github.com/denoland/deno/releases) の Windows x64 版を用意します。アーカイブを展開し、`yt-dlp.exe`、`ffmpeg.exe`、`ffprobe.exe`、`deno.exe` を同じフォルダーに置いてください。外部ツールは同梱していません。
 3. `Onesave_6.0.0_Setup.exe` を実行し、求められたら手順 2 のフォルダーを選択します。連携ツールが現在の Windows ユーザーに登録されます。
 4. `chrome://extensions/` または `brave://extensions/` を開き、デベロッパーモードをオンにします。「パッケージ化されていない拡張機能を読み込む」で、完了画面に表示されたフォルダーを選びます。新規導入時は `%LOCALAPPDATA%\Programs\Onesave\extension` です。
