@@ -33,7 +33,7 @@ public static class Setup {
             new Version((string)m["version"])<=new Version((string)current["version"]);
     }
     static void Register(string file, Stack<Action> undo) {
-        foreach(string browser in new[]{@"Google\Chrome",@"BraveSoftware\Brave-Browser"}){
+        foreach(string browser in new[]{@"Chromium",@"Microsoft\Edge",@"Google\Chrome",@"BraveSoftware\Brave-Browser"}){
             string path=@"Software\"+browser+@"\NativeMessagingHosts\"+Host;
             using(var key=Registry.CurrentUser.CreateSubKey(path)){
                 string previous=(string)key.GetValue(null);
@@ -104,7 +104,7 @@ public static class Setup {
             string tools=Path.Combine(root,"tools");
             var missing=Tools.Where(n=>!File.Exists(Path.Combine(tools,n))).ToList();
             string packages=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"packages");
-            string msg="拡張機能と保存ツールをインストールし、Chrome と Brave に登録します。\n\n"+root;
+            string msg="拡張機能と保存ツールをインストールし、Chrome、Brave、Edge、Chromium に登録します。\n\n"+root;
             if(missing.Count>0)msg+="\n\n次のツールを追加します。\n"+String.Join("、",missing)
                 +"\n同梱されていない場合は GitHub の配布元から取得します（最大約188 MB）。";
             if(MessageBox.Show(msg,Title,MessageBoxButtons.OKCancel)!=DialogResult.OK)return 1;
@@ -120,7 +120,7 @@ public static class Setup {
                     catch(IOException){}catch(UnauthorizedAccessException){}
                 }
             }
-            MessageBox.Show("インストール完了\n\nchrome://extensions/ または brave://extensions/ を開きます。\n更新の場合は拡張機能の再読み込みボタンを押し、動画のページを再読み込みします。\n\n初回はデベロッパーモードをオンにし、「パッケージ化されていない拡張機能を読み込む」で以下を選びます。\n\n"+Path.Combine(root,"extension"),Title);
+            MessageBox.Show("インストール完了\n\nブラウザの拡張機能管理画面（chrome://extensions/ など）を開きます。\n更新の場合は拡張機能の再読み込みボタンを押し、動画のページを再読み込みします。\n\n初回はデベロッパーモードをオンにし、「パッケージ化されていない拡張機能を読み込む」で以下を選びます。\n\n"+Path.Combine(root,"extension"),Title);
             return 0;
         }catch(Exception e){MessageBox.Show(e.Message,Title,MessageBoxButtons.OK,MessageBoxIcon.Error);return 1;}
     }

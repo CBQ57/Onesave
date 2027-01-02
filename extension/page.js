@@ -25,9 +25,29 @@ function near(node,re){
  }
  return location.pathname.match(re)?.[0];
 }
+const miniSelector='ytd-miniplayer,.ytp-player-minimized,.ytp-miniplayer-active,#movie_player.ytp-miniplayer-ui';
+function miniRoot(node){
+ return node.closest('ytd-miniplayer')||node.closest(miniSelector);
+}
+function miniURL(root){
+ for(const link of root.querySelectorAll('a[href*="watch?"],a[href*="/shorts/"]')){
+   if(link.closest('ytd-playlist-panel-video-renderer:not([selected]),[role="listitem"]:not([aria-current="true"])'))continue;
+   const u=new URL(link.href,location.href);
+   if(u.origin!==location.origin)continue;
+   const id=u.pathname==='/watch'?u.searchParams.get('v'):u.pathname.split('/')[2];
+   if(id&&/^[a-zA-Z0-9_-]{11}$/.test(id))return u.origin+'/watch?v='+id;
+ }
+ const id=root.querySelector('[data-video-id]')?.dataset.videoId||root.dataset.videoId;
+ return id&&/^[a-zA-Z0-9_-]{11}$/.test(id)?location.origin+'/watch?v='+id:'';
+}
 function source(node){
  const player=node.matches('shreddit-player,reddit-video-player')?node:node.querySelector('shreddit-player,reddit-video-player')||node.shadowRoot?.querySelector('shreddit-player,reddit-video-player');
  const v=node.matches('video')?node:node.querySelector('video')||node.shadowRoot?.querySelector('video')||player?.shadowRoot?.querySelector('video');
+ if(yt&&miniRoot(node)){
+   const url=miniURL(miniRoot(node));
+   if(!url)throw new Error('mini');
+   return {url,v};
+ }
  if(yt)return {url:location.href,v:v||document.querySelector('#movie_player video')};
  let url,media,fallback;
  if(ig||threads){
@@ -910,7 +930,7 @@ function make(node,inline,short){
        data.time=v.currentTime;data.ratio=v.videoWidth/v.videoHeight;
      }
      showMenu(e,data,v,btn);
-   }catch{notice('ページを再読み込みしてください。')}
+   }catch(err){notice(err.message==='mini'?'ミニプレイヤーの動画を特定できません。通常表示で開いてください。':'ページを再読み込みしてください。')}
  };
  btn.onclick=run;btn.oncontextmenu=run;
  for(const t of ['pointerdown','pointerup','mousedown','mouseup','dblclick'])host.addEventListener(t,e=>e.stopPropagation());
@@ -936,6 +956,18 @@ function frontDialog(){
    const r=d.getBoundingClientRect();
    return r.width>100&&r.height>100&&r.bottom>0&&r.top<innerHeight&&d.checkVisibility({opacityProperty:true,visibilityProperty:true});
  });
+}
+function miniSpot(root,r){
+ if(!overVideo(r)||!root.contains(igHit(mouse.x,mouse.y)))return;
+ const close=[...root.querySelectorAll('.ytp-miniplayer-close-button,.ytp-miniplayer-close-button-modern,button[aria-label*="閉じる"],button[aria-label^="Close" i],[role="button"][aria-label*="閉じる"]')].find(el=>{
+   const b=el.getBoundingClientRect();
+   return b.width&&b.left>r.right-100&&Math.abs(b.top-r.top)<52;
+ });
+ const b=close?.getBoundingClientRect();
+ const right=Math.min(innerWidth,r.right);
+ const x=b?.width&&b.left>right-100?b.left-42:right-78;
+ const y=b?.height?Math.max(r.top+2,b.top+(b.height-36)/2):r.top+4;
+ if(x>=r.left+8&&x+36<=right&&y>=0&&y+36<=Math.min(r.bottom,innerHeight)&&root.contains(igHit(x+18,y+18)))return {x,y};
 }
 function shortsSpot(media,r){
  if(!mouse||mouse.x<r.left||mouse.x>=r.right||mouse.y<r.top||mouse.y>=r.bottom)return;
@@ -994,7 +1026,7 @@ function overVideo(r){
 }
 if(ig||yt||hoverFeed){
  const move=e=>{
-  if(yt&&!location.pathname.startsWith('/shorts/'))return;
+  if(yt&&!location.pathname.startsWith('/shorts/')&&!e.target.closest?.(miniSelector)&&!e.target.matches?.('[data-vs-control=mini]')){if(mouse)leave();return}
   if(e.pointerType==='touch')return;
 
   mouse={x:e.clientX,y:e.clientY,target:e.target};
@@ -1182,8 +1214,18 @@ function scan(){
     controls.set(node,h);
     if(!inline&&!threads)h.style.transition='none';
    }
+   if(yt&&!inline)h.dataset.vsControl=rect.mini?'mini':'short';
    if(!inline&&!threads&&h.style.opacity!=='1')reveal(h);
-   if(!inline){h.style.visibility='visible';h.style.left=(short?rect.x:rect.right-48)+'px';h.style.top=(short?rect.y:rect.top+12)+'px'}
+   if(!inline){h.style.visibility='visible';h.style.left=(yt?rect.x:rect.right-48)+'px';h.style.top=(yt?rect.y:rect.top+12)+'px'}
+ }
+ let miniHover=false;
+ if(yt&&mouse){
+   for(const v of document.querySelectorAll('video')){
+     const root=miniRoot(v);
+     if(!root||!v.checkVisibility({visibilityProperty:true}))continue;
+     const spot=miniSpot(root,v.getBoundingClientRect());
+     if(spot){place(v,false,{...spot,mini:true});miniHover=true;break}
+   }
  }
  if(ig){instagram(place)}else if(yt&&!short){
    if(location.pathname==='/watch'||location.pathname==='/playlist'){
@@ -1194,11 +1236,12 @@ function scan(){
  }else{
 
    const entries=rd?redditNodes():Array.from(document.querySelectorAll('video'),n=>[n,n]);
-   if(short&&!entries.length){const n=document.querySelector('ytd-reel-video-renderer[is-active],ytd-shorts #shorts-player');if(n)entries.push([n,n])}
+   if(short&&!entries.some(([n])=>!miniRoot(n))){const n=document.querySelector('ytd-reel-video-renderer[is-active],ytd-shorts #shorts-player');if(n)entries.push([n,n])}
    const modal=frontDialog();
    const single=short;
    let best=-1,active;const seen=new Set();
    for(const [node,media] of entries){
+     if(short&&(miniHover||miniRoot(node)||!node.closest("ytd-reel-video-renderer,ytd-shorts,#shorts-player")))continue;
      let r=media.getBoundingClientRect();
      if(rd&&(r.width<80||r.height<60))r=node.getBoundingClientRect();
      if(hoverFeed&&!overVideo(r))continue;

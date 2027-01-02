@@ -29,12 +29,12 @@ YouTube（Shorts を含む）、X、Instagram、TikTok、Reddit、Threads に保
 
 ## インストール
 
-Windows x64 と Chrome または Brave が必要です。ブラウザからの保存時に単体アプリを開く必要はありません。
+Windows x64 と Chrome、Brave、Edge などの Chromium系ブラウザが必要です。拡張機能の手動読み込みと Native Messaging に対応した環境でご利用ください。ブラウザからの保存時に単体アプリを開く必要はありません。
 
 1. [OneSave ウェブサイト](https://onesave.pages.dev/#setup) のセットアップを入手するか、下記の手順でビルドします。
 2. オフラインで導入する場合だけ、セットアップと同じ場所に「packages」フォルダーを作成し、[Tools.cs](native/Tools.cs) に記載された配布ファイルを元の名前のまま置いてください。同梱版の場合は ZIP 全体を展開します。
 3. Onesave_6.0.0_Setup.exe を実行し、内容を確認して「OK」を押します。初回は [yt-dlp](https://github.com/yt-dlp/yt-dlp/releases)、[FFmpeg と FFprobe](https://github.com/GyanD/codexffmpeg/releases)、[Deno](https://github.com/denoland/deno/releases) のうち不足分を自動で取得します（最大約188 MB）。配布ファイルは SHA-256 で検証し、既存のツールは上書きしません。
-4. `chrome://extensions/` または `brave://extensions/` を開き、デベロッパーモードをオンにします。「パッケージ化されていない拡張機能を読み込む」で、完了画面に表示されたフォルダーを選びます。新規導入時は `%LOCALAPPDATA%\Programs\Onesave\extension` です。
+4. ブラウザの拡張機能管理画面（`chrome://extensions/`、`brave://extensions/`、`edge://extensions/` など）を開き、デベロッパーモードをオンにします。「パッケージ化されていない拡張機能を読み込む」で、完了画面に表示されたフォルダーを選びます。新規導入時は `%LOCALAPPDATA%\Programs\Onesave\extension` です。
 5. 動画のページを再読み込みしてください。
 
 ### VideoSave 5.8 からの更新
