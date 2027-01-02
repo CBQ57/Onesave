@@ -242,8 +242,8 @@ partial class Bridge {
             "--no-overwrites","--windows-filenames","--encoding","utf-8","--socket-timeout","25","--retries","3",
             "--fragment-retries","4","--concurrent-fragments","4","--abort-on-unavailable-fragments",
             "-P",temp,"-o",output,
-            "--newline","--progress","--progress-delta","0.7","--progress-template","download:PROG:%(progress._percent_str)s",
-            "--print","after_move:FILE:%(filepath)s","--no-simulate","--no-quiet","--no-colors"
+            "--newline","--progress","--progress-delta","0.7","--progress-template","download:PROG:%(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s",
+            "--print","before_dl:TITLE:%(title)j","--print","after_move:FILE:%(filepath)s","--no-simulate","--no-quiet","--no-colors"
         };
         if(File.Exists(Tool("deno")))args.AddRange(new[]{"--js-runtimes","deno:"+Tool("deno")});
         if(quality!="max")args.AddRange(new[]{"-S","res:"+quality});
@@ -260,6 +260,10 @@ partial class Bridge {
         string err;int count=0,failed=0;string final="",issue="";
         Send(new{status="動画情報を確認中…"});
         int rc=Run("yt-dlp",args,line=>{
+            if(line.StartsWith("TITLE:") && line.Substring(6).StartsWith("\"")){
+                var title=Json.Deserialize<string>(line.Substring(6));
+                Send(new{status="ダウンロード中…",title=title});
+            }
             if(line.StartsWith("FILE:")){
                 string path=line.Substring(5);
                 try{final=Publish(m,dest,temp,path,format,subs);count++;if(batch)Send(new{status=count+" 件保存済み"});}
@@ -268,7 +272,9 @@ partial class Bridge {
             if(line.StartsWith("[Merger]"))Send(new{status="映像と音声を結合中…"});
             if(line.StartsWith("PROG:")) {
                 var num=Regex.Match(line,@"\d+(?:\.\d+)?%");
-                if(num.Success)Send(new{status=num.Value=="100.0%"?"処理中…":num.Value});
+                var fields=line.Split('|');
+                string info=fields.Length==3&&fields[1].Contains("/s")?fields[1].Trim()+(fields[2].Contains(":")?"  ·  残り "+fields[2].Trim():""):"";
+                if(num.Success)Send(new{status=num.Value=="100.0%"?"処理中…":num.Value,info=info});
             }
         },out err);
         CheckStop();

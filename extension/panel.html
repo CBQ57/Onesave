@@ -1057,7 +1057,7 @@ main{color-scheme:dark;direction:ltr;text-align:left;background:var(--color-back
 main.embedded{max-height:calc(100vh - 20px);overflow:auto;border-radius:var(--radius-container);box-shadow:var(--shadow-high)}
 header,.line,summary,#save{display:flex;align-items:center;gap:var(--spacing-2)}
 header{height:56px;font-size:17px;font-weight:600;letter-spacing:-.35px}
-header span{flex:1}
+header>span{flex:1}
 header svg,summary svg,#save svg,#path svg{flex:none;display:block}
 header #close{width:30px;height:30px;background:transparent;padding:0;font-size:20px;line-height:1}
 label{display:block;color:var(--color-text-secondary);font-size:13px;min-width:0}
@@ -1151,7 +1151,35 @@ footer{padding-top:var(--spacing-3);border-top:1px solid var(--color-border)}
 #loadCut{margin:4px 0}
 
 
-</style><main data-astryx-theme="neutral" data-theme="dark"><header><span>ダウンロード設定</span><button id="resetSettings" class="mini" title="この動画の編集と形式を初期状態に戻す">リセット</button></header>
+
+#showJobs{margin-left:auto;display:flex;align-items:center;gap:6px}
+#jobCount{font-variant-numeric:tabular-nums}
+#queueHead,.jobTop,.jobFoot{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#queueHead{padding:12px 0;border-block:1px solid var(--color-border)}
+#queueHead label{display:flex;align-items:center;gap:8px}
+#parallel{margin:0;width:66px;height:30px;padding:0 6px}
+#clearJobs,.discard{background:none;color:var(--color-text-secondary)}
+#jobList{max-height:396px;overflow-y:auto;scrollbar-width:thin}
+.job{padding:14px 2px;border-bottom:1px solid var(--color-border);font-size:13px}
+.job strong{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.job small{display:block;overflow-wrap:anywhere;margin:4px 0;color:var(--color-text-secondary)}
+.jobTop small{flex:none;margin:0}
+.jobFoot{margin-top:8px}
+.jobFoot span{flex:1;overflow-wrap:anywhere;white-space:pre-line;font-variant-numeric:tabular-nums}
+.jobFoot button{flex:none}
+.job progress{width:100%;height:5px;display:block;accent-color:var(--color-text-primary);margin-top:11px;border:0}
+.job progress::-webkit-progress-bar{background:var(--color-border);border-radius:5px}
+.job progress::-webkit-progress-value{background:var(--color-text-primary);border-radius:5px}
+.job[data-state="failed"] .jobFoot span,#jobError{color:#ff9696}
+#jobEmpty{text-align:center;padding:52px 0;color:var(--color-text-secondary)}
+#jobNote{display:block;padding:12px 0 0}
+</style><main data-astryx-theme="neutral" data-theme="dark"><header><span id="panelTitle">ダウンロード設定</span><button class="mini" id="showJobs" aria-expanded="false" aria-controls="jobs"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 5h1m4 0h9M3 10h1m4 0h9M3 15h1m4 0h9"/></svg><span id="jobToggle">一覧</span><span id="jobCount"></span></button><button id="resetSettings" class="mini" title="この動画の編集と形式を初期状態に戻す">リセット</button></header>
+<section id="jobs" hidden>
+<div id="queueHead"><label>同時保存<select id="parallel"><option value="1">1件</option><option value="2">2件</option><option value="3" selected>3件</option></select></label><button class="mini" id="clearJobs">履歴を消去</button></div>
+<div id="jobError" role="status"></div><div id="jobList"></div>
+<div id="jobEmpty">ダウンロードはまだありません</div>
+<small id="jobNote">履歴は終了まで50件。消去してもファイルは残ります。</small>
+</section><div id="settingsPane">
 <label>動画・投稿の URL<input id="url" type="url" placeholder="https://…" autocomplete="off"></label>
 <select aria-label="対象" id="scope" hidden><option value="0">この動画のみ</option><option value="1">プレイリストを保存</option></select>
 <div class="grid" id="range" hidden><label>先頭の番号<input id="first" type="number" min="1" value="1"></label><label>最後の番号<input id="last" type="number" min="1" placeholder="最後まで"></label></div>
@@ -1202,5 +1230,5 @@ footer{padding-top:var(--spacing-3);border-top:1px solid var(--color-border)}
 <label>ファイル名<select id="naming"><option value="title">タイトル ＋ ID</option><option value="date">日付 ＋ タイトル</option><option value="channel">投稿者 ＋ タイトル</option><option value="id">ID のみ</option></select></label>
 <label id="subRow">字幕ファイル<select id="subs"><option value="none">なし</option><option value="ja">日本語</option><option value="en">英語</option><option value="both">日本語・英語</option></select></label></div>
 <button class="mini" id="remember">形式と詳細設定を記憶</button></details>
-<footer><div id="status" role="status"></div><button id="save" disabled>ダウンロード</button></footer>
+<footer><div id="status" role="status"></div><button id="save" disabled>ダウンロード</button></footer></div>
 </main><script src="panel.js"></script></html>

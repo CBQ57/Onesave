@@ -717,3 +717,68 @@ $('save').onclick=async()=>{
  $('dir').textContent=$('dir').title=r.destination;ready=true;refresh();}
  catch(e){$('dir').textContent='未接続';status(e.message,true)}
 })();
+
+// Only the extension popup receives paths and controls for other tabs.
+let firstList=!location.hash;
+const downloads=chrome.runtime.connect({name:'downloads'});
+function switchPane(open){
+ firstList=false;$('jobCount').hidden=open;
+ $('settingsPane').hidden=open;$('jobs').hidden=!open;
+ $('resetSettings').hidden=open;
+ $('panelTitle').textContent=open?'ダウンロード一覧':'ダウンロード設定';
+ $('jobToggle').textContent=open?'設定に戻る':'一覧';
+ $('showJobs').setAttribute('aria-expanded',String(open));
+ if(open)cut.stop();
+}
+$('showJobs').onclick=()=>switchPane($('jobs').hidden);
+$('parallel').onchange=e=>downloads.postMessage({action:'limit',value:+e.target.value});
+$('clearJobs').onclick=()=>downloads.postMessage({action:'clear'});
+function jobElement(tag,parent,text,cls){
+ const el=document.createElement(tag);if(cls)el.className=cls;
+ if(text)el.textContent=text;
+ parent.append(el);return el;
+}
+function jobRow(j){
+ const row=document.createElement('article');row.className='job';row.dataset.id=j.id;row.dataset.state=j.state;
+ const head=jobElement('div',row,'','jobTop');
+ jobElement('strong',head,j.title).title=j.title;
+ jobElement('small',head,j.format);
+ const time=new Date(j.time).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
+ jobElement('small',row,j.site+'  ·  '+time);
+ if(j.path)jobElement('small',row,j.path);
+ if(j.state==='running'){
+   const bar=jobElement('progress',row);bar.max=100;
+   bar.setAttribute('aria-label',j.title);
+   const m=j.status.match(/([\d.]+)%/);if(m)bar.value=+m[1];
+ }
+ const foot=jobElement('div',row,'','jobFoot');
+ jobElement('span',foot,j.status+(j.info?'\n'+j.info:''));
+ function action(label,action){
+   const b=jobElement('button',foot,label,'mini');
+   b.onclick=()=>downloads.postMessage({action,id:j.id});
+ }
+ if(['waiting','running'].includes(j.state))action('停止','stop');
+ if(['cancelled','failed'].includes(j.state))action('再試行','retry');
+ if(['cancelled','failed','done'].includes(j.state))action('削除','remove');
+ return row;
+}
+downloads.onMessage.addListener(({list,limit,count,error})=>{
+ $('jobError').textContent=error||'';
+ if(!list)return;
+ if(firstList&&count)switchPane(true);
+ firstList=false;
+ $('parallel').value=String(limit);$('jobCount').textContent=count||'';
+ $('jobEmpty').hidden=!!list.length;$('clearJobs').disabled=list.length===count;
+ const box=$('jobList'),old=new Map([...box.children].map(el=>[el.dataset.id,el]));
+ for(const [i,j] of list.entries()){
+   let row=old.get(j.id);old.delete(j.id);
+   const signature=JSON.stringify(j);
+   if(!row||row.signature!==signature){
+     const next=jobRow(j);next.signature=signature;
+     if(row)row.replaceWith(next);row=next;
+   }
+   if(box.children[i]!==row)box.insertBefore(row,box.children[i]||null);
+ }
+ old.forEach(row=>row.remove());
+});
+downloads.onDisconnect.addListener(()=>{$('jobError').textContent='一覧を開き直してください。'});
